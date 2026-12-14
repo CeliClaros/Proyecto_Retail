@@ -6,3 +6,11 @@ __pycache__/
 .pytest_cache/
 .env
 .env
+
+# Pruebas de carga: herramientas y resultados
+apache-jmeter-*/
+apache-jmeter-*.tgz
+jmeter.log
+*.jtl
+reporte_*/
+reportes_k6/
