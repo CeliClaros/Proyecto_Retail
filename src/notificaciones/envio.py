@@ -44,6 +44,18 @@ def enviar_confirmacion_con_ruta(
     - Ruta al local
     - Cuándo salir de casa
     """
+    # Sin ubicación del cliente (origen = local): link solo con destino;
+    # Google Maps en el celular calcula la ruta desde donde esté el cliente.
+    if usuario_lat == local_lat and usuario_lng == local_lng:
+        mensaje = (
+            f"Hola {nombre}! Tu reserva esta confirmada.\n\n"
+            f"Servicio: {servicio}\n"
+            f"Posicion en fila: #{posicion_cola}\n"
+            f"Tiempo de espera estimado: {tiempo_espera_min} minutos\n\n"
+            f"Ruta al local:\nhttps://www.google.com/maps/dir/?api=1&destination={local_lat},{local_lng}\n\n"
+            f"Te avisaremos por WhatsApp cuando sea momento de salir."
+        )
+        return enviar_whatsapp(telefono, mensaje)
     viaje = calcular_tiempo_viaje(usuario_lat, usuario_lng, local_lat, local_lng)
     
     if viaje["ok"]:
