@@ -18,6 +18,35 @@ from src.config.modelos_db import AsignacionDiaria, Empleado, TipoEvento, Usuari
 
 rutas_asignaciones = APIRouter()
 
+
+def _hhmm(valor):
+    """Normaliza una hora (time o texto) a 'HH:MM' para poder compararlas."""
+    if valor is None:
+        return None
+    if hasattr(valor, "strftime"):
+        return valor.strftime("%H:%M")
+    return str(valor)[:5].zfill(5)
+
+
+def _validar_horario(db: Session, id_empleado: int, hora_inicio, hora_fin, excluir_id: int | None = None):
+    """Hora fin > hora inicio y sin superposicion con otra asignacion activa del mismo empleado."""
+    inicio, fin = _hhmm(hora_inicio), _hhmm(hora_fin)
+    if inicio and fin and fin <= inicio:
+        raise HTTPException(status_code=400, detail="La hora de fin debe ser mayor que la hora de inicio")
+    activas = db.query(AsignacionDiaria).filter(
+        AsignacionDiaria.id_empleado == id_empleado,
+        AsignacionDiaria.activo == True,
+    )
+    if excluir_id is not None:
+        activas = activas.filter(AsignacionDiaria.id != excluir_id)
+    for otra in activas.all():
+        if inicio < _hhmm(otra.hora_fin) and _hhmm(otra.hora_inicio) < fin:
+            raise HTTPException(
+                status_code=409,
+                detail=f"El empleado ya tiene una asignación activa de {_hhmm(otra.hora_inicio)} a "
+                       f"{_hhmm(otra.hora_fin)} que se superpone con este horario. Dala de baja antes de crear la nueva.",
+            )
+
 @rutas_asignaciones.get("/", response_model=list[AsignacionRespuesta])
 def listar_asignaciones(db: Session = Depends(get_db)):
     return db.query(AsignacionDiaria).filter(AsignacionDiaria.activo == True).all()
@@ -30,6 +59,11 @@ def crear_asignacion(datos: AsignacionCrear, db: Session = Depends(get_db)):
     tipo = db.query(TipoEvento).filter(TipoEvento.id == datos.id_tipo_evento).first()
     if not tipo:
         raise HTTPException(status_code=404, detail="Tipo de evento no encontrado")
+    if not getattr(empleado, "activo", True):
+        raise HTTPException(status_code=400, detail="El empleado está dado de baja")
+    if not tipo.activo:
+        raise HTTPException(status_code=400, detail="El tipo de trámite está deshabilitado")
+    _validar_horario(db, datos.id_empleado, datos.hora_inicio, datos.hora_fin)
     asignacion = AsignacionDiaria(
         id_empleado    = datos.id_empleado,
         id_tipo_evento = datos.id_tipo_evento,
@@ -74,6 +108,10 @@ def transferir_asignacion(asignacion_id: int, datos: AsignacionTransferir, db: S
     empleado_nuevo = db.query(Empleado).filter(Empleado.id == datos.id_empleado_nuevo).first()
     if not empleado_nuevo:
         raise HTTPException(status_code=404, detail="Empleado nuevo no encontrado")
+    _validar_horario(db, datos.id_empleado_nuevo,
+                     datos.hora_inicio or asig.hora_inicio,
+                     datos.hora_fin or asig.hora_fin,
+                     excluir_id=asig.id)
     asig.activo = False
     db.commit()
     nueva = AsignacionDiaria(
