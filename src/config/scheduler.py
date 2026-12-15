@@ -44,12 +44,13 @@ def cerrar_reservas_vencidas():
 
 def iniciar_scheduler():
     scheduler = BackgroundScheduler()
+    from src.notificaciones.avisos import job_avisos
     scheduler.add_job(
-        func=lambda: avisar_usuarios_proximos(next(get_db())),
+        job_avisos,
         trigger="interval",
         minutes=5,
         id="avisar_proximos",
-        name="Avisar usuarios próximos a ser atendidos",
+        name="Avisos de turno por WhatsApp (src/notificaciones/avisos.py)",
         replace_existing=True
     )
     scheduler.add_job(

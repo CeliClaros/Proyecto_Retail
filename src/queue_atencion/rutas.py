@@ -63,6 +63,15 @@ def crear_reserva(reserva: ReservaCrear, db: Session = Depends(get_db)):
     datos = reserva.model_dump()
     # Fecha = ahora (FIFO puro)
     datos["fecha_hora_reserva"] = ahora_ba.replace(tzinfo=None)
+    # Asignar automáticamente el empleado que atiende ese trámite en este momento
+    if not datos.get("id_empleado_asignado"):
+        from src.asignaciones.logica import obtener_asignacion_activa
+        asig = obtener_asignacion_activa(
+            db, datos["id_tipo_evento"], ahora_ba.date(), ahora_ba.strftime("%H:%M")
+        )
+        if asig:
+            datos["id_empleado_asignado"] = asig.id_empleado
+            datos["id_asignacion"] = asig.id
     if datos.get("id_empleado_asignado"):
         datos["posicion_en_cola"] = calcular_posicion_en_cola(
             db, datos["id_empleado_asignado"], datos["fecha_hora_reserva"]
@@ -152,6 +161,8 @@ def cancelar_reserva(reserva_id: int, db: Session = Depends(get_db)):
     reserva = db.query(Reserva).filter(Reserva.id == reserva_id).first()
     if not reserva:
         raise HTTPException(status_code=404, detail="Reserva no encontrada")
+    if reserva.estado not in [EstadoReservaEnum.PENDIENTE, EstadoReservaEnum.CONFIRMADA, EstadoReservaEnum.EN_ESPERA]:
+        raise HTTPException(status_code=400, detail="Solo se pueden cancelar reservas que todavía no comenzaron a atenderse")
     reserva.estado = EstadoReservaEnum.CANCELADA
     db.commit()
     return {"mensaje": "Reserva cancelada"}

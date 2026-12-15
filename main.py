@@ -4,6 +4,7 @@ from src.empleados.rutas import rutas_empleados
 from src.servicios.rutas import rutas_servicios
 from src.queue_atencion.rutas import rutas_atencion
 from src.notificaciones.envio import rutas_notificaciones
+from src.notificaciones.avisos import rutas_avisos
 from src.asignaciones.rutas import rutas_asignaciones
 from src.auth.rutas import rutas_auth
 from src.config.base_datos import crear_tablas
@@ -32,6 +33,7 @@ app.include_router(rutas_servicios,      prefix="/api/tipo-eventos",   tags=["Ti
 app.include_router(rutas_atencion,       prefix="/api/reservas",       tags=["Reservas"])
 app.include_router(rutas_asignaciones,   prefix="/api/asignaciones",   tags=["Asignaciones"])
 app.include_router(rutas_notificaciones, prefix="/api/notificaciones", tags=["Notificaciones"])
+app.include_router(rutas_avisos, prefix="/api/avisos", tags=["Avisos"])
 
 @app.get("/", tags=["Sistema"])
 def raiz():

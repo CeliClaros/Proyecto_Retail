@@ -74,6 +74,29 @@ export default function PortalCliente({ onLogout }) {
     }
   }
 
+  const compartirUbicacion = (idReserva, silencioso = false) => {
+    if (!navigator.geolocation) {
+      if (!silencioso) setMensaje("❌ Tu navegador no permite compartir la ubicación")
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude
+        const lng = pos.coords.longitude
+        setUbicacionUsuario({ lat, lng })
+        try {
+          await api.patch(`/avisos/ubicacion/${idReserva}?lat=${lat}&lng=${lng}`)
+          setMensaje("📍 Ubicación compartida: te avisaremos por WhatsApp cuándo salir hacia el local.")
+        } catch (e) {
+          if (!silencioso) setMensaje("❌ No se pudo guardar tu ubicación")
+        }
+      },
+      () => {
+        if (!silencioso) setMensaje("⚠️ No diste permiso de ubicación. Igual te avisaremos por WhatsApp cuando falten 10 minutos.")
+      }
+    )
+  }
+
   const anotarseEnFila = async () => {
     if (!idTipoEvento) {
       setErrorForm("Seleccioná un tipo de trámite")
@@ -95,6 +118,7 @@ export default function PortalCliente({ onLogout }) {
       const lng = r.data.ubicacion_lng || -58.4
       const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
       setUltimaReserva({ pos, eta, lat, lng, id: r.data.id })
+      compartirUbicacion(r.data.id, true)
       setMostrarForm(false)
       setTab("activos")
       cargarReservas()
@@ -350,6 +374,10 @@ export default function PortalCliente({ onLogout }) {
                     )}
                     {["PENDIENTE","CONFIRMADA","EN_ESPERA"].includes(r.estado) && (
                       <>
+                        <button onClick={() => compartirUbicacion(r.id)}
+                          className="flex items-center gap-2 bg-green-100 hover:bg-green-200 text-green-700 px-4 py-2 rounded-lg text-sm">
+                          <MapPin size={14} /> Compartir mi ubicación
+                        </button>
                         <button onClick={() => moverAlFinal(r.id)}
                           className="flex items-center gap-2 bg-yellow-100 hover:bg-yellow-200 text-yellow-700 px-4 py-2 rounded-lg text-sm">
                           <ArrowDown size={14} /> No llego, moverme al final

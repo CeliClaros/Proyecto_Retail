@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from src.config.base_datos import SessionLocal, get_db
@@ -12,7 +13,7 @@ rutas_avisos = APIRouter()
 
 INTERVALO_AVISO_MIN = 30   # cada cuántos minutos se repite el aviso de estado
 TURNO_PROXIMO_MIN = 10     # sin ubicación del usuario: avisar cuando falten estos minutos
-VENTANA_ATRAS_H = 1        # solo reservas desde 1 hora atrás...
+VENTANA_ATRAS_H = 12       # reservas creadas en las últimas 12 horas (todo el día de atención)...
 VENTANA_ADELANTE_H = 4     # ...hasta 4 horas adelante
 ESTADOS_ACTIVOS = [
     EstadoReservaEnum.PENDIENTE,
@@ -108,7 +109,7 @@ def procesar_avisos(simular=False):
         return True if simular else enviar_whatsapp(telefono, mensaje)
 
     try:
-        ahora = datetime.utcnow()
+        ahora = datetime.now(ZoneInfo('America/Argentina/Buenos_Aires')).replace(tzinfo=None)
         reservas = db.query(Reserva).filter(
             Reserva.estado.in_(ESTADOS_ACTIVOS),
             Reserva.id_empleado_asignado.isnot(None),
