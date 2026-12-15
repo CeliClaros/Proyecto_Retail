@@ -23,9 +23,9 @@ def obtener_asignacion_activa(
     asignaciones = db.query(AsignacionDiaria).filter(
         AsignacionDiaria.id_tipo_evento == id_tipo_evento,
         AsignacionDiaria.activo == True,
-        AsignacionDiaria.fecha >= datetime.combine(fecha, datetime.min.time()),
-        AsignacionDiaria.fecha <  datetime.combine(fecha, datetime.max.time()),
-    ).all()
+        # vigente desde su fecha de creación hasta que se da de baja
+        AsignacionDiaria.fecha <= datetime.combine(fecha, datetime.max.time()),
+    ).order_by(AsignacionDiaria.id.desc()).all()
 
     for asig in asignaciones:
         if asig.hora_inicio <= hora <= asig.hora_fin:
