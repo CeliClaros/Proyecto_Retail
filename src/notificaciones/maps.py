@@ -19,7 +19,7 @@ def calcular_tiempo_viaje(
         "language":    "es"
     }
     try:
-        response = requests.get(url, params=params)
+        response = requests.get(url, params=params, timeout=5)
         data = response.json()
         if data["status"] == "OK":
             leg = data["routes"][0]["legs"][0]
